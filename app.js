@@ -146,7 +146,8 @@ const matches = (l, q) => { const tw = words(l.title + ' ' + subName(l.cat)); re
 /* ---------- Return visits (Journey C) ----------
    A saved search keeps its filters and the listings the buyer has already seen.
    Anything that matches now and was not seen counts as new; opening the search shows new ones first, then marks them seen.
-   First visit: three saved searches are seeded as if the buyer saved them last week. */
+   A first visit starts with no saved searches. "Simulate a return visit" (Account, or ?demo=return)
+   seeds three, as if the buyer saved them last week. */
 const newOf = x => query(x, x.f).filter(l => !x.seen.includes(l.id));
 const ssName = x => { const q = x.q || 'Everything'; return q.charAt(0).toUpperCase() + q.slice(1); };
 const ssLabel = x => [x.sub !== 'all' ? subName(x.sub) : x.cat === 'forsale' ? 'For sale' : 'All categories', priceLabel(x.f)].filter(Boolean).join(' · ');
@@ -155,7 +156,11 @@ function seedSearches() {
   return [mk('chair', 'all', 500, 5), mk('dining table', 'furniture', 300, 24), mk('road bike', 'bicycles', 1000, 0)];
 }
 let markNew = null; // ids to badge as New while a saved search renders
-if (!S.searches) { S.searches = seedSearches(); store('searches2', S.searches); }
+if (new URLSearchParams(location.search).get('demo') === 'return') {
+  S.searches = seedSearches(); store('searches2', S.searches);
+  history.replaceState(null, '', location.pathname);
+}
+if (!S.searches) { S.searches = []; store('searches2', S.searches); }
 
 function query(p, f = S.filters) {
   let r = L.filter(l => !S.hidden.has(l.id));
@@ -409,7 +414,8 @@ function renderAccount() {
     <h2>Appearance</h2>
     <div class="seg" role="radiogroup" aria-label="Appearance">${['system', 'light', 'dark'].map(t => `<button type="button" role="radio" aria-checked="${S.theme === t}" data-action="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <h2>About this prototype</h2>
-    <p>Concept prototype of a Craigslist iOS redesign for a Livefront design challenge, built from the final Figma screens. Not affiliated with craigslist. Listings, counts and prices are illustrative; photos and the map are AI-generated (Figma AI). Email, chat, sign-in and flagging are simulated and nothing is sent. Saved searches start with new matches, as if saved last week; reset to see the return visit again.</p>
+    <p>Concept prototype of a Craigslist iOS redesign for a Livefront design challenge, built from the final Figma screens. Not affiliated with craigslist. Listings, counts and prices are illustrative; photos and the map are AI-generated (Figma AI). Email, chat, sign-in and flagging are simulated and nothing is sent. It starts as a first visit. Simulate a return visit to see saved searches with new matches, as if saved last week.</p>
+    <button class="btn-secondary" data-action="simulateReturn">Simulate a return visit</button>
     <button class="btn-secondary" data-action="resetData">Reset prototype data</button></div>`;
 }
 
@@ -803,6 +809,7 @@ function runSearch(q, sub) {
     Object.assign(p.target.params, { q, sub: sub || p.target.params.sub }); draw(p.target);
     back({ anim: 'fade' });
   } else {
+    S.filters = defaults(); S.sort = 'newest';
     const r = push('results', { q, sub: sub || 'all', cat: p.cat || null, loading: true }, { replace: true, anim: 'fade' });
     setTimeout(() => { r.params.loading = false; reflow(() => draw(r)); }, RM.matches ? 0 : 450);
   }
@@ -881,7 +888,8 @@ const ACTIONS = {
   flag: () => { closeLayers(); toast('Flagged for review (simulated)'); },
   toast: a => toast(a.dataset.msg),
   theme: a => setTheme(a.dataset.theme),
-  resetData: () => { try { Object.keys(localStorage).filter(k => k.startsWith('cl.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } location.reload(); },
+  resetData: () => { try { Object.keys(localStorage).filter(k => k.startsWith('cl.') && k !== 'cl.theme' && k !== 'cl.intro').forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } location.reload(); },
+  simulateReturn: () => { S.searches = seedSearches(); store('searches2', S.searches); location.reload(); },
 };
 async function copy(text) { try { await navigator.clipboard.writeText(text); } catch (e) { /* clipboard blocked: the toast still confirms the intent */ } }
 

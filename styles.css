@@ -537,6 +537,7 @@ img { display: block; }
 .acct h2 { font-size: var(--t-sub); font-weight: 600; color: var(--text2); padding: 22px 16px 8px; }
 .acct .seg { margin: 0 16px; }
 .acct .btn-secondary { margin: 16px; }
+.acct .btn-secondary + .btn-secondary { margin-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
