@@ -6,7 +6,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-const EASE = 'cubic-bezier(.32,.72,0,1)';
+const EASE = 'cubic-bezier(.32,.72,0,1)'; // iOS default: fast start, long soft settle (navigation, sheets)
+/* Springs, sampled from a damped spring (see README, Motion). BOUNCE: damping .5, for small objects that answer a tap.
+   POP: damping .68, for things that arrive (chips, bubbles). Browsers without linear() get a cubic overshoot. */
+const LIN = !!window.CSS?.supports?.('animation-timing-function', 'linear(0, 1)');
+const BOUNCE = LIN ? 'linear(0, 0.053, 0.185, 0.359, 0.547, 0.725, 0.879, 1, 1.085, 1.137, 1.16, 1.161, 1.145, 1.119, 1.089, 1.059, 1.032, 1.009, 0.992, 0.981, 0.975, 0.973, 0.975, 0.978, 0.983, 0.988, 0.993, 0.997, 1, 1.002, 1.004, 1.004, 1.004, 1.004, 1.003, 1.002, 1)' : 'cubic-bezier(.34,1.56,.64,1)';
+const POP = LIN ? 'linear(0, 0.04, 0.139, 0.27, 0.411, 0.548, 0.674, 0.781, 0.868, 0.936, 0.985, 1.019, 1.04, 1.051, 1.054, 1.052, 1.047, 1.04, 1.032, 1.025, 1.018, 1.012, 1.007, 1.004, 1.001, 0.999, 0.998, 0.997, 0.997, 0.997, 1)' : 'cubic-bezier(.3,1.3,.6,1)';
 
 /* ---------- Icons (SF Symbols stand-ins) ---------- */
 const F = 'fill="currentColor" stroke="none"';
@@ -57,7 +62,7 @@ const ICONS = {
 const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`;
 
 /* ---------- Data (illustrative) ---------- */
-const SUBS = [['all', 'All'], ['furniture', 'Furniture'], ['bicycles', 'Bicycles'], ['electronics', 'Electronics'], ['cars', 'Cars & trucks'], ['antiques', 'Antiques']];
+const SUBS = [['all', 'All'], ['furniture', 'Furniture'], ['bicycles', 'Bicycles'], ['electronics', 'Electronics'], ['cars', 'Cars & trucks'], ['antiques', 'Antiques'], ['appliances', 'Appliances'], ['sporting-goods', 'Sporting goods']];
 const SUB_GROUPS = [
   ['Home and garden', ['Appliances', 'Farm and garden', 'Furniture', 'Garage and moving sales', 'Household items', 'Materials', 'Tools']],
   ['Vehicles and parts', ['ATVs, UTVs and snowmobiles', 'Auto parts', 'Aviation', 'Boat parts', 'Boats', 'Cars and trucks', 'Heavy equipment', 'Motorcycle parts', 'Motorcycles', 'RVs and camping', 'Trailers', 'Wheels and tires']],
@@ -87,23 +92,33 @@ const L = [
   { id: 'l1', title: 'Mid-century chair', price: 85, place: 'Minneapolis', h: 2, cat: 'furniture', cond: 'Excellent', seller: 'Owner', mi: 3, photos: ['chair', 'chair-side', 'chair-detail', 'chair-back'], phone: '(612) 555-0148', desc: 'Mid-century style armchair with a solid wood frame. Light wear on the arms; cushions in good shape. Smoke-free home. Pickup in Minneapolis.' },
   { id: 'l2', title: 'Trek road bike', price: 150, place: 'St. Paul', h: 3, cat: 'bicycles', cond: 'Good', seller: 'Owner', make: 'Trek', mi: 9, photos: ['bike'], desc: '56 cm aluminum frame, 18 speeds. New tubes this fall and it shifts cleanly. Pickup in St. Paul.' },
   { id: 'l3', title: 'Accent chair', price: 120, place: 'St. Paul', h: 3, cat: 'furniture', cond: 'Like new', seller: 'Owner', mi: 9, photos: ['accent-chair'], desc: 'Green velvet accent chair with wood legs. Used in a guest room; no stains.' },
+  { id: 'n1', title: 'Flat-screen TV, 55 inch', price: 260, place: 'Minneapolis', h: 4, cat: 'electronics', cond: 'Excellent', seller: 'Owner', mi: 5, photos: ['tv'], desc: '55 inch 4K smart TV with remote and stand legs. Moving and it will not fit the new place. Media console not included.' },
   { id: 'l4', title: 'Office chair', price: 45, place: 'Bloomington', h: 4, cat: 'furniture', cond: 'Good', seller: 'Dealer', mi: 12, photos: ['office-chair'], phone: '(952) 555-0117', desc: 'Mesh-back task chair with adjustable arms and lumbar support. Office refresh; several available.' },
+  { id: 'n2', title: 'Stand mixer', price: 140, place: 'Edina', h: 5, cat: 'appliances', cond: 'Like new', seller: 'Owner', mi: 8, photos: ['stand-mixer'], desc: 'Red tilt-head stand mixer with steel bowl, whisk, paddle and dough hook. Used a handful of times.' },
   { id: 'l5', title: 'Dining chairs, set of 4', price: 60, place: 'Minneapolis', h: 5, cat: 'furniture', cond: 'Fair', seller: 'Owner', mi: 4, photos: ['dining-chairs'], desc: 'Four solid wood spindle-back chairs. Sturdy, with some finish wear on the seats. Sold as a set.' },
-  { id: 'l6', title: 'Rocking chair', price: 70, place: 'Edina', h: 7, cat: 'furniture', cond: 'Good', seller: 'Owner', mi: 8 },
-  { id: 'l7', title: 'Folding chairs, set of 6', price: 30, place: 'Richfield', h: 9, cat: 'furniture', cond: 'Good', seller: 'Owner', mi: 7 },
-  { id: 'l8', title: 'Bluetooth speaker', price: 35, place: 'Minneapolis', h: 11, cat: 'electronics', cond: 'Like new', seller: 'Owner', mi: 2 },
-  { id: 'l18', title: '2012 Honda Civic', price: 6400, place: 'Blaine', h: 20, cat: 'cars', cond: 'Good', seller: 'Owner', make: 'Honda', mi: 20 },
-  { id: 'l9', title: 'Leather recliner chair', price: 250, place: 'Maple Grove', h: 26, cat: 'furniture', cond: 'Good', seller: 'Dealer', mi: 18 },
-  { id: 'l10', title: 'Kids desk chair', price: 15, place: 'Roseville', h: 30, cat: 'furniture', cond: 'Fair', seller: 'Owner', mi: 10 },
-  { id: 'l11', title: 'Bar stools, pair', price: 90, place: 'Minneapolis', h: 44, cat: 'furniture', cond: 'Like new', seller: 'Owner', mi: 2 },
-  { id: 'l12', title: 'Gaming chair', price: 110, place: 'Eagan', h: 50, cat: 'furniture', cond: 'New', seller: 'Dealer', mi: 14 },
-  { id: 'l13', title: 'Kids bike, 20 inch', price: 40, place: 'Richfield', h: 52, cat: 'bicycles', cond: 'Good', seller: 'Owner', mi: 7 },
-  { id: 'l19', title: 'Brass floor lamp', price: 75, place: 'Minneapolis', h: 60, cat: 'antiques', cond: 'Good', seller: 'Dealer', mi: 3 },
-  { id: 'l14', title: 'Patio chairs, set of 2', price: 40, place: 'St. Louis Park', h: 70, cat: 'furniture', cond: 'Fair', seller: 'Owner', mi: 6 },
-  { id: 'l15', title: 'Antique side chair', price: 180, place: 'Stillwater', h: 75, cat: 'antiques', cond: 'Good', seller: 'Owner', mi: 24 },
-  { id: 'l16', title: 'Lounge chair and ottoman', price: 650, place: 'Wayzata', h: 96, cat: 'furniture', cond: 'Excellent', seller: 'Dealer', mi: 15 },
-  { id: 'l17', title: 'Hanging egg chair', price: 140, place: 'Woodbury', h: 110, cat: 'furniture', cond: 'Like new', seller: 'Owner', mi: 16 },
-  { id: 'l20', title: 'Salvaged church pew', price: 200, place: 'Northfield', h: 130, cat: 'antiques', cond: 'Salvage', seller: 'Owner', mi: 40 },
+  { id: 'n3', title: '2016 Subaru Outback', price: 11900, place: 'Roseville', h: 6, cat: 'cars', cond: 'Good', seller: 'Owner', make: 'Subaru', mi: 10, photos: ['outback'], phone: '(651) 555-0192', desc: 'AWD, 112,000 miles, clean title. New tires and brakes last year; winter mats included. Two owners, all records.' },
+  { id: 'l6', title: 'Rocking chair', price: 70, place: 'Edina', h: 7, cat: 'furniture', cond: 'Good', seller: 'Owner', mi: 8, photos: ['rocking-chair'], desc: 'Solid wood spindle rocking chair. Sturdy and smooth; some weathering on the arms from porch use.' },
+  { id: 'n4', title: 'Vintage typewriter', price: 95, place: 'St. Paul', h: 8, cat: 'antiques', cond: 'Good', seller: 'Owner', mi: 9, photos: ['typewriter'], desc: 'Mint green portable manual typewriter from the 1960s. All keys strike; new ribbon installed. Carrying case included.' },
+  { id: 'l7', title: 'Folding chairs, set of 6', price: 30, place: 'Richfield', h: 9, cat: 'furniture', cond: 'Good', seller: 'Owner', mi: 7, photos: ['folding-chairs'] },
+  { id: 'n5', title: 'Cross-country skis with boots', price: 80, place: 'Minneapolis', h: 10, cat: 'sporting-goods', cond: 'Good', seller: 'Owner', mi: 4, photos: ['skis'], desc: 'Classic skis, 190 cm, with poles and size 9 boots. Waxed and ready for the Loppet trails.' },
+  { id: 'l8', title: 'Bluetooth speaker', price: 35, place: 'Minneapolis', h: 11, cat: 'electronics', cond: 'Like new', seller: 'Owner', mi: 2, photos: ['speaker'] },
+  { id: 'n6', title: 'Walnut dining table', price: 350, place: 'Minneapolis', h: 12, cat: 'furniture', cond: 'Excellent', seller: 'Owner', mi: 3, photos: ['dining-table'], desc: 'Solid walnut table, seats six. 72 x 38 inches. Minor marks on the top, legs detach for transport.' },
+  { id: 'n7', title: 'Mid-century dresser', price: 280, place: 'Golden Valley', h: 14, cat: 'furniture', cond: 'Good', seller: 'Dealer', mi: 6, photos: ['dresser'], desc: 'Teak six-drawer dresser with tapered legs. Drawers glide well; light scratches on top.' },
+  { id: 'n8', title: 'Mountain bike', price: 320, place: 'Burnsville', h: 15, cat: 'bicycles', cond: 'Good', seller: 'Owner', mi: 15, photos: ['mountain-bike'], desc: 'Hardtail, size large, 29 inch wheels, hydraulic disc brakes. Tuned up in spring.' },
+  { id: 'n9', title: 'Record player', price: 120, place: 'Minneapolis', h: 18, cat: 'electronics', cond: 'Like new', seller: 'Owner', mi: 2, photos: ['record-player'], desc: 'Belt-drive turntable with built-in preamp and dust cover. Records not included.' },
+  { id: 'l18', title: '2012 Honda Civic', price: 6400, place: 'Blaine', h: 20, cat: 'cars', cond: 'Good', seller: 'Owner', make: 'Honda', mi: 20, photos: ['civic'], desc: 'Silver sedan, 138,000 miles, automatic. Recent oil change; small dent on the rear bumper. Clean title.' },
+  { id: 'n10', title: 'Standing desk', price: 180, place: 'Minneapolis', h: 22, cat: 'furniture', cond: 'Excellent', seller: 'Owner', mi: 3, photos: ['standing-desk'], desc: 'Electric sit-stand desk, 48 x 24 inch oak top, memory presets. Disassembled for pickup on request.' },
+  { id: 'l9', title: 'Leather recliner chair', price: 250, place: 'Maple Grove', h: 26, cat: 'furniture', cond: 'Good', seller: 'Dealer', mi: 18, photos: ['recliner'] },
+  { id: 'l10', title: 'Kids desk chair', price: 15, place: 'Roseville', h: 30, cat: 'furniture', cond: 'Fair', seller: 'Owner', mi: 10, photos: ['kids-desk-chair'] },
+  { id: 'l11', title: 'Bar stools, pair', price: 90, place: 'Minneapolis', h: 44, cat: 'furniture', cond: 'Like new', seller: 'Owner', mi: 2, photos: ['bar-stools'] },
+  { id: 'l12', title: 'Gaming chair', price: 110, place: 'Eagan', h: 50, cat: 'furniture', cond: 'New', seller: 'Dealer', mi: 14, photos: ['gaming-chair'] },
+  { id: 'l13', title: 'Kids bike, 20 inch', price: 40, place: 'Richfield', h: 52, cat: 'bicycles', cond: 'Good', seller: 'Owner', mi: 7, photos: ['kids-bike'] },
+  { id: 'l19', title: 'Brass floor lamp', price: 75, place: 'Minneapolis', h: 60, cat: 'antiques', cond: 'Good', seller: 'Dealer', mi: 3, photos: ['floor-lamp'] },
+  { id: 'l14', title: 'Patio chairs, set of 2', price: 40, place: 'St. Louis Park', h: 70, cat: 'furniture', cond: 'Fair', seller: 'Owner', mi: 6, photos: ['patio-chairs'] },
+  { id: 'l15', title: 'Antique side chair', price: 180, place: 'Stillwater', h: 75, cat: 'antiques', cond: 'Good', seller: 'Owner', mi: 24, photos: ['antique-chair'] },
+  { id: 'l16', title: 'Lounge chair and ottoman', price: 650, place: 'Wayzata', h: 96, cat: 'furniture', cond: 'Excellent', seller: 'Dealer', mi: 15, photos: ['lounge-chair'] },
+  { id: 'l17', title: 'Hanging egg chair', price: 140, place: 'Woodbury', h: 110, cat: 'furniture', cond: 'Like new', seller: 'Owner', mi: 16, photos: ['egg-chair'] },
+  { id: 'l20', title: 'Salvaged church pew', price: 200, place: 'Northfield', h: 130, cat: 'antiques', cond: 'Salvage', seller: 'Owner', mi: 40, photos: ['church-pew'] },
 ].map(l => ({ photos: [], make: 'Unbranded', desc: `${l.title}. ${l.cond} condition. Pickup in ${l.place}; cash at pickup.`, ...l }));
 
 const byId = id => L.find(l => l.id === id);
@@ -192,7 +207,8 @@ const Screens = {
 };
 
 function renderHome(p, s) {
-  const recent = L.filter(l => l.photos.length && !S.hidden.has(l.id)).sort((a, b) => a.h - b.h).slice(0, 4);
+  const pool = L.filter(l => !S.hidden.has(l.id)).sort((a, b) => a.h - b.h), seen = new Set();
+  const recent = [...pool.filter(l => !seen.has(l.cat) && seen.add(l.cat)), ...pool].filter((l, i, a) => a.indexOf(l) === i).slice(0, 8);
   s.list = recent.map(l => l.id);
   return `<div class="scroll" data-keep="home">
     <header class="home-head"><h1 class="wordmark" tabindex="-1">craigslist</h1>
@@ -322,9 +338,9 @@ function threadHTML(l) {
 const QUICK = ['Can I pick it up today?', 'Is the price firm?'];
 function renderChat(p) {
   const l = byId(p.id); const has = (S.chats[l.id] || []).length;
-  return `<header class="nav-row"><button class="glass-btn" data-action="back" aria-label="Back">${icon('chevL')}</button><h1 class="nav-title" tabindex="-1">Seller</h1><span style="width:44px"></span></header>
+  return `<div class="chat-top"><header class="nav-row"><button class="glass-btn" data-action="back" aria-label="Back">${icon('chevL')}</button><h1 class="nav-title" tabindex="-1">Seller</h1><span style="width:44px"></span></header>
+    <button class="listing-mini" data-action="openFromChat" data-id="${l.id}">${thumb(l)}<span><span class="t">${esc(l.title)}</span><br><span class="sub">${money(l.price)} · ${esc(l.place)} · by ${l.seller.toLowerCase()}</span></span>${icon('chevR', 'muted')}</button></div>
   <div class="scroll chat-scroll">
-    <button class="listing-mini" data-action="openFromChat" data-id="${l.id}">${thumb(l)}<span><span class="t">${esc(l.title)}</span><br><span class="sub">${money(l.price)} · ${esc(l.place)} · by ${l.seller.toLowerCase()}</span></span></button>
     <div class="thread" aria-live="polite">${threadHTML(l)}</div>
   </div>
   <div class="quick" ${has ? '' : 'hidden'}>${QUICK.map(q => `<button data-action="quick" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -392,12 +408,54 @@ function ensureRoot(t) { if (!stacks[t].length) { const s = makeScreen(t, {}); t
 const topScreen = () => stacks[tab][stacks[tab].length - 1];
 const screenOf = el => { for (const t of TABS) for (const s of stacks[t]) if (s.el.contains(el)) return s; return topScreen(); };
 
-function anim(el, frames, { d = 440, e = EASE } = {}) {
+function anim(el, frames, { d = 440, e = EASE, delay = 0 } = {}) {
   if (RM.matches || !el.animate) return Promise.resolve(null);
-  const a = el.animate(frames, { duration: d, easing: e, fill: 'forwards' });
+  const a = el.animate(frames, { duration: d, easing: e, delay, fill: 'both' });
   // Fallback timer: a throttled or backgrounded page must never leave a screen half-transitioned.
-  return Promise.race([a.finished, new Promise(r => setTimeout(r, d + 150))]).then(() => { a.finish(); return a; }, () => a);
+  return Promise.race([a.finished, new Promise(r => setTimeout(r, d + delay + 150))]).then(() => { a.finish(); return a; }, () => a);
 }
+/* Rects in the device's own coordinates (the desktop frame is zoomed, so divide by the zoom). */
+const zoomOf = () => +device.style.zoom || 1;
+function rel(el) {
+  const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), z = zoomOf();
+  return { x: (r.left - d.left) / z, y: (r.top - d.top) / z, w: r.width / z, h: r.height / z };
+}
+const visibleIn = (el, h) => { const r = rel(el); return r.w > 0 && r.y + r.h > 60 && r.y < h - 40; };
+/* Shared-element flight: a copy of the photo travels between two rects while the screens crossfade under it. */
+function fly(src, from, to, { r0 = 14, r1 = 0, d = 480 } = {}) {
+  const f = document.createElement('div'); f.className = 'hero-flight';
+  f.innerHTML = '<img alt="">'; f.firstChild.src = src;
+  Object.assign(f.style, { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px', borderRadius: r1 + 'px' });
+  device.appendChild(f);
+  const sx = from.w / to.w, sy = from.h / to.h;
+  return anim(f, [
+    { transform: 'translate(' + (from.x - to.x) + 'px, ' + (from.y - to.y) + 'px) scale(' + sx + ', ' + sy + ')', borderRadius: (r0 / sx) + 'px / ' + (r0 / sy) + 'px' },
+    { transform: 'none', borderRadius: r1 + 'px' }], { d }).then(() => f.remove());
+}
+/* Results that change in place (filters, chips, sort, subcategory, layout): cards that stay glide to their new slot,
+   new cards rise in with a short stagger, so the eye can follow what changed. */
+function reflow(fn) {
+  const s = topScreen();
+  if (RM.matches || !s || s.type !== 'results') return fn();
+  const h = s.el.clientHeight;
+  const cardsOf = () => $$('.card-link', s.el).map(a => a.closest('.card'));
+  const before = new Map(cardsOf().filter(c => visibleIn(c, h)).map(c => [$('.card-link', c).dataset.id, rel(c)]));
+  const chipsBefore = new Set($$('.chip.active', s.el).map(c => c.dataset.k));
+  fn();
+  let k = 0;
+  cardsOf().forEach(c => {
+    if (!visibleIn(c, h)) return;
+    const b = before.get($('.card-link', c)?.dataset.id), a = rel(c);
+    if (b && Math.abs(b.w - a.w) < 2) { if (Math.abs(b.x - a.x) + Math.abs(b.y - a.y) > 1) anim(c, [{ transform: 'translate(' + (b.x - a.x) + 'px, ' + (b.y - a.y) + 'px)' }, { transform: 'none' }], { d: 420 }).then(x => x?.cancel()); }
+    else anim(c, [{ opacity: 0, transform: 'translateY(14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { d: 380, delay: 35 * Math.min(k++, 8) }).then(x => x?.cancel());
+  });
+  $$('.chip.active', s.el).forEach(c => { if (!chipsBefore.has(c.dataset.k)) anim(c, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 460, e: POP }).then(x => x?.cancel()); });
+  const n = $('.meta-row .count', s.el); if (n) anim(n, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { d: 260, e: 'ease-out' }).then(x => x?.cancel());
+}
+function bounce(el, peak = 1.28) {
+  if (el) anim(el, [{ transform: 'scale(1)' }, { transform: 'scale(' + peak + ')', offset: .3 }, { transform: 'scale(1)' }], { d: 520, e: 'ease-out' }).then(x => x?.cancel());
+}
+
 function afterNav(s) {
   tabbar.classList.toggle('hide', !!Screens[s.type].hideTabs);
   const f = $('[data-autofocus]', s.el) || $('h1[tabindex]', s.el);
@@ -414,7 +472,14 @@ function push(type, params = {}, opt = {}) {
   if (kind === 'slide') {
     anim(s.el, [{ transform: 'translateX(100%)' }, { transform: 'none' }]).then(a => a?.cancel());
     anim(prev.el, [{ transform: 'none' }, { transform: 'translateX(-28%)', filter: 'brightness(.92)' }]).then(a => { done(); a?.cancel(); });
-  } else if (kind === 'fade') {
+  } else if (kind === 'hero' && opt.from && !RM.matches) {
+    // The card photo grows into the listing gallery; the listing fades in under it.
+    const img = $('.gallery-slide img', s.el), to = rel($('.gallery', s.el)), from = rel(opt.from);
+    s.hero = true; img.style.visibility = 'hidden'; opt.from.style.visibility = 'hidden';
+    anim(s.el, [{ opacity: 0 }, { opacity: 1 }], { d: 260, e: 'ease-out' }).then(a => a?.cancel());
+    anim($('.summary', s.el), [{ transform: 'translateY(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 520, delay: 60 }).then(a => a?.cancel());
+    fly(opt.from.src, from, to).then(() => { img.style.visibility = ''; opt.from.style.visibility = ''; done(); });
+  } else if (kind === 'fade' || kind === 'hero') {
     anim(s.el, [{ opacity: 0 }, { opacity: 1 }], { d: 220, e: 'ease-out' }).then(a => { done(); a?.cancel(); });
   } else if (kind === 'up' || kind === 'down') {
     const y = kind === 'up' ? '-100%' : '100%';
@@ -430,8 +495,21 @@ function pop(opt = {}) {
   prev.el.classList.remove('behind');
   if (Screens[prev.type].refreshOnReturn) draw(prev);
   afterNav(prev);
-  const kind = opt.anim || 'slide';
-  if (kind === 'slide') {
+  let kind = opt.anim || 'slide';
+  if (kind === 'slide' && s.hero && !RM.matches) {
+    // Return the photo to its card when both ends are on screen; otherwise fall back to the slide.
+    const card = $('.card-link[data-id="' + s.params.id + '"] .card-media img', prev.el);
+    const shown = $$('.gallery-slide img', s.el).find(i => Math.abs(rel(i).x) < 4);
+    if (card && shown && visibleIn(card, prev.el.clientHeight) && rel(shown).y > -260) {
+      kind = 'hero';
+      const from = rel(shown);
+      card.style.visibility = 'hidden'; shown.style.visibility = 'hidden';
+      fly(shown.src, from, rel(card), { r0: 0, r1: 14, d: 440 }).then(() => { card.style.visibility = ''; });
+      anim(s.el, [{ opacity: 1 }, { opacity: 0 }], { d: 220, e: 'ease-in' }).then(() => s.el.remove());
+    }
+  }
+  if (kind === 'hero') { /* handled above */ }
+  else if (kind === 'slide') {
     anim(prev.el, [{ transform: 'translateX(-28%)', filter: 'brightness(.92)' }, { transform: 'none' }]).then(a => a?.cancel());
     anim(s.el, [{ transform: 'none' }, { transform: 'translateX(100%)' }]).then(() => s.el.remove());
   } else if (kind === 'fade') anim(s.el, [{ opacity: 1 }, { opacity: 0 }], { d: 200, e: 'ease-in' }).then(() => s.el.remove());
@@ -455,6 +533,7 @@ function switchTab(t) {
     } else $('.scroll', st[0].el)?.scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
     return;
   }
+  bounce($('[data-tab="' + t + '"] .i', tabbar), 1.18);
   tab = t; ensureRoot(t);
   TABS.forEach(x => { tabEls[x].hidden = x !== t; });
   $$('button', tabbar).forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -475,6 +554,7 @@ function openSheet(html, { size = '', label = '', mount } = {}) {
   wrap.innerHTML = `<div class="scrim" data-close></div><div class="sheet ${size}" role="dialog" aria-modal="true" aria-label="${esc(label)}" tabindex="-1"><div class="grabber" data-drag aria-hidden="true"></div>${html}</div>`;
   layer.appendChild(wrap); setInert(true);
   const sheet = $('.sheet', wrap);
+  if (size.includes('large')) { tabbar.style.transformOrigin = '50% ' + (-tabbar.offsetTop) + 'px'; device.classList.add('recede'); }
   anim(sheet, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { d: 480 }).then(a => a?.cancel());
   anim($('.scrim', wrap), [{ opacity: 0 }, { opacity: 1 }], { d: 300, e: 'ease-out' }).then(a => a?.cancel());
   enableDrag(wrap, sheet);
@@ -484,6 +564,7 @@ function openSheet(html, { size = '', label = '', mount } = {}) {
 }
 function closeSheet(wrap, from = 0) {
   if (!wrap || wrap.closing) return Promise.resolve(); wrap.closing = true;
+  if (!$$('.sheet.large', layer).some(x => !x.closest('.sheet-wrap').closing)) device.classList.remove('recede');
   const sheet = $('.sheet', wrap) || $('.menu', wrap) || wrap;
   const p = Promise.all([
     anim(sheet, wrap.classList.contains('sheet-wrap') ? [{ transform: `translateY(${from}px)` }, { transform: 'translateY(100%)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'scale(.92)' }], { d: 320, e: 'cubic-bezier(.4,0,1,1)' }),
@@ -491,7 +572,7 @@ function closeSheet(wrap, from = 0) {
   ]).then(() => { wrap.remove(); if (!layer.children.length) { setInert(false); if (opener?.isConnected) opener.focus({ preventScroll: true }); } });
   return p;
 }
-function closeLayers() { $$(':scope > *', layer).forEach(w => w.remove()); setInert(false); }
+function closeLayers() { $$(':scope > *', layer).forEach(w => w.remove()); setInert(false); device.classList.remove('recede'); }
 function enableDrag(wrap, sheet) {
   let y0 = null, dy = 0, t0 = 0;
   const handles = $$('[data-drag], .sheet-header', sheet);
@@ -511,7 +592,7 @@ const sheetHeader = (title, trailing = '<span></span>') => `<div class="sheet-he
 
 let toastTimer;
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
@@ -578,7 +659,7 @@ function openFilters(s, focus) {
         if (f?.dataset.f === 'reset') { Object.assign(D, defaults(), { sub: p.cat === 'forsale' ? p.sub : 'all' }); out(); toast('Filters reset'); }
         if (f?.dataset.f === 'apply') {
           const { sub, ...rest } = D; S.filters = rest; p.sub = sub;
-          closeSheet(wrap); refresh('results'); const sc = $('.scroll', s.el); if (sc) sc.scrollTop = 0;
+          closeSheet(wrap); const sc = $('.scroll', s.el); if (sc) sc.scrollTop = 0; reflow(() => refresh('results'));
         }
       });
       out();
@@ -684,7 +765,8 @@ function openViewer(l, i) {
 /* ---------- Actions ---------- */
 function toggleSave(id) {
   const on = !S.saved.has(id); on ? S.saved.add(id) : S.saved.delete(id); store('saved', [...S.saved]);
-  $$(`[data-action="save"][data-id="${id}"]`).forEach(b => b.setAttribute('aria-pressed', on));
+  $$('[data-action="save"][data-id="' + id + '"]').forEach(b => { b.setAttribute('aria-pressed', on); if (b.offsetParent) bounce($('.i', b), on ? 1.35 : .8); });
+  if (on && !tabbar.classList.contains('hide')) setTimeout(() => bounce($('[data-tab="saved"] .i', tabbar), 1.25), 160);
   refresh('saved'); toast(on ? 'Saved' : 'Removed from Saved');
 }
 function runSearch(q, sub) {
@@ -696,7 +778,7 @@ function runSearch(q, sub) {
     back({ anim: 'fade' });
   } else {
     const r = push('results', { q, sub: sub || 'all', cat: p.cat || null, loading: true }, { replace: true, anim: 'fade' });
-    setTimeout(() => { r.params.loading = false; draw(r); }, RM.matches ? 0 : 450);
+    setTimeout(() => { r.params.loading = false; reflow(() => draw(r)); }, RM.matches ? 0 : 450);
   }
 }
 const ACTIONS = {
@@ -711,22 +793,23 @@ const ACTIONS = {
   location: () => toast('Location is set to Minneapolis, MN for this prototype'),
   category: a => a.dataset.cat === 'forsale' ? push('results', { q: '', sub: 'all', cat: 'forsale' }) : toast('This prototype covers For sale; other categories follow the same pattern'),
   seeAll: () => push('results', { q: '', sub: 'all', cat: 'forsale' }),
-  open: a => { const s = screenOf(a); push('listing', { id: a.dataset.id, list: s.list || [] }); },
+  open: a => { const s = screenOf(a), img = $('.card-media img', a); push('listing', { id: a.dataset.id, list: s.list || [] }, img?.complete && img.naturalWidth ? { anim: 'hero', from: img } : {}); },
   openFromChat: a => { const id = a.dataset.id; const prev = stacks[tab][stacks[tab].length - 2]; if (prev?.type === 'listing' && prev.params.id === id) back(); else push('listing', { id, list: [id] }); },
   save: a => toggleSave(a.dataset.id),
-  sub: a => { const s = screenOf(a); s.params.sub = a.dataset.sub; draw(s); },
+  sub: a => { const s = screenOf(a); s.params.sub = a.dataset.sub; reflow(() => draw(s)); },
   subSheet: a => openSubSheet(screenOf(a)),
-  setSub: a => { const s = layer.lastChild.target; s.params.sub = a.dataset.k; closeSheet(layer.lastChild); draw(s); },
+  setSub: a => { const s = layer.lastChild.target; s.params.sub = a.dataset.k; closeSheet(layer.lastChild); reflow(() => draw(s)); },
   filters: a => openFilters(screenOf(a), a.dataset.focus),
   rmChip: a => {
     const k = a.dataset.k, f = S.filters, d = defaults();
     if (k === 'price') { f.min = d.min; f.max = d.max; } else if (k === 'distance') f.distance = d.distance; else if (k === 'cond') f.cond = []; else if (k === 'seller') f.seller = 'All'; else f[k] = false;
-    refresh('results');
+    // The chip shrinks away first, then the results reflow.
+    anim(a, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.6)', opacity: 0 }], { d: 160, e: 'ease-in' }).then(() => reflow(() => refresh('results')));
   },
-  clearFilters: () => { S.filters = defaults(); refresh('results'); },
+  clearFilters: () => { S.filters = defaults(); reflow(() => refresh('results')); },
   sort: () => openSort(),
-  setSort: a => { S.sort = a.dataset.k; closeSheet(layer.lastChild); refresh('results'); },
-  view: a => { S.view = a.dataset.v; refresh('results'); },
+  setSort: a => { S.sort = a.dataset.k; closeSheet(layer.lastChild); reflow(() => refresh('results')); },
+  view: a => { S.view = a.dataset.v; reflow(() => refresh('results')); },
   saveSearch: a => {
     const p = screenOf(a).params; const i = S.searches.findIndex(x => x.q === p.q && x.sub === p.sub && x.cat === p.cat);
     if (i >= 0) S.searches.splice(i, 1); else S.searches.unshift({ q: p.q, sub: p.sub, cat: p.cat });
@@ -754,7 +837,7 @@ const ACTIONS = {
   email: a => openEmail(byId(a.dataset.id)),
   info: a => openInfo(byId(a.dataset.id)),
   copy: async a => { await copy(a.dataset.v); toast('Copied'); },
-  sendEmail: a => { S.emailed.add(a.dataset.id); closeSheet(layer.lastChild); refresh('listing'); toast('Email sent to the seller (simulated)'); },
+  sendEmail: a => { S.emailed.add(a.dataset.id); closeSheet(layer.lastChild); refresh('listing'); bounce($('.reply-bar .tonal .i', topScreen().el), 1.4); toast('Email sent to the seller (simulated)'); },
   safety: () => toast('Safety tips open on craigslist.org (not in this prototype)'),
   quick: a => { const s = screenOf(a), i = $('input[name=m]', s.el); i.value = a.dataset.text; s.sync(); i.focus(); },
   mic: a => { const i = $('input[name=m]', screenOf(a).el); i.focus(); toast('Dictation uses the microphone on the iOS keyboard'); },
@@ -793,7 +876,12 @@ document.addEventListener('submit', e => {
     if (!text) return;
     (S.chats[l.id] ||= []).push({ text, t: nowTime() });
     i.value = ''; s.sync();
+    const firstQuick = $('.quick', s.el).hidden;
     $('.thread', s.el).innerHTML = threadHTML(l); $('.quick', s.el).hidden = false;
+    const b = $$('.bubble', s.el).at(-1), dl = $('.delivered', s.el);
+    if (b) anim(b, [{ transform: 'translateY(56px) scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 480, e: POP }).then(x => x?.cancel());
+    if (dl) anim(dl, [{ opacity: 0 }, { opacity: 1 }], { d: 200, delay: 320, e: 'ease-out' }).then(x => x?.cancel());
+    if (firstQuick) $$('.quick button', s.el).forEach((q, k) => anim(q, [{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 380, delay: 200 + 60 * k, e: POP }).then(x => x?.cancel()));
     const sc = $('.chat-scroll', s.el); sc.scrollTo({ top: sc.scrollHeight, behavior: RM.matches ? 'auto' : 'smooth' });
     refresh('messages');
   }
@@ -810,6 +898,20 @@ function fit() {
   device.style.zoom = framed ? Math.min(1, (innerHeight - 48) / 892).toFixed(3) : '';
 }
 addEventListener('resize', fit);
+
+/* iOS keyboard: Safari pans the page to reveal a focused field, which pushes fixed headers off screen.
+   Pin the app to the visual viewport instead, so the chat header and listing stay on top and only the thread shrinks. */
+if (window.visualViewport) {
+  const vv = visualViewport;
+  const pin = () => {
+    if (matchMedia('(min-width: 760px) and (min-height: 600px)').matches) { device.style.height = ''; device.style.top = ''; return; }
+    device.style.height = vv.height + 'px';
+    device.style.top = vv.offsetTop + 'px';
+    device.classList.toggle('kb', innerHeight - vv.height > 120);
+  };
+  vv.addEventListener('resize', pin); vv.addEventListener('scroll', pin); pin();
+  document.addEventListener('focusin', e => { if (e.target.matches('input, textarea')) setTimeout(() => { window.scrollTo(0, 0); pin(); }, 60); });
+}
 
 setTheme(S.theme); fit();
 ensureRoot('home'); afterNav(topScreen());
