@@ -102,7 +102,7 @@ const L = [
   { id: 'l7', title: 'Folding chairs, set of 6', price: 30, place: 'Richfield', h: 9, cat: 'furniture', cond: 'Good', seller: 'Owner', mi: 7, photos: ['folding-chairs'] },
   { id: 'n5', title: 'Cross-country skis with boots', price: 80, place: 'Minneapolis', h: 10, cat: 'sporting-goods', cond: 'Good', seller: 'Owner', mi: 4, photos: ['skis'], desc: 'Classic skis, 190 cm, with poles and size 9 boots. Waxed and ready for the Loppet trails.' },
   { id: 'l8', title: 'Bluetooth speaker', price: 35, place: 'Minneapolis', h: 11, cat: 'electronics', cond: 'Like new', seller: 'Owner', mi: 2, photos: ['speaker'] },
-  { id: 'n6', title: 'Walnut dining table', price: 350, place: 'Minneapolis', h: 12, cat: 'furniture', cond: 'Excellent', seller: 'Owner', mi: 3, photos: ['dining-table'], desc: 'Solid walnut table, seats six. 72 x 38 inches. Minor marks on the top, legs detach for transport.' },
+  { id: 'n6', title: 'Walnut dining table', price: 290, place: 'Minneapolis', h: 12, cat: 'furniture', cond: 'Excellent', seller: 'Owner', mi: 3, photos: ['dining-table'], desc: 'Solid walnut table, seats six. 72 x 38 inches. Minor marks on the top, legs detach for transport.' },
   { id: 'n7', title: 'Mid-century dresser', price: 280, place: 'Golden Valley', h: 14, cat: 'furniture', cond: 'Good', seller: 'Dealer', mi: 6, photos: ['dresser'], desc: 'Teak six-drawer dresser with tapered legs. Drawers glide well; light scratches on top.' },
   { id: 'n8', title: 'Mountain bike', price: 320, place: 'Burnsville', h: 15, cat: 'bicycles', cond: 'Good', seller: 'Owner', mi: 15, photos: ['mountain-bike'], desc: 'Hardtail, size large, 29 inch wheels, hydraulic disc brakes. Tuned up in spring.' },
   { id: 'n9', title: 'Record player', price: 120, place: 'Minneapolis', h: 18, cat: 'electronics', cond: 'Like new', seller: 'Owner', mi: 2, photos: ['record-player'], desc: 'Belt-drive turntable with built-in preamp and dust cover. Records not included.' },
@@ -135,13 +135,26 @@ const store = (k, v) => { try { localStorage.setItem('cl.' + k, JSON.stringify(v
 const defaults = () => ({ min: 0, max: 1000, distance: 25, cond: [], seller: 'All', hasImage: false, today: false });
 const S = {
   filters: defaults(), sort: 'newest', view: 'grid', savedSeg: 'listings',
-  saved: new Set(load('saved', [])), searches: load('searches', []), recent: load('recent', ['mid-century chair', 'road bike', 'dining table']),
+  saved: new Set(load('saved', [])), searches: load('searches2', null), recent: load('recent', ['mid-century chair', 'road bike', 'dining table']),
   emailed: new Set(), chats: {}, signedIn: false, hidden: new Set(), theme: load('theme', 'system'),
 };
 
 const stem = w => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) ? w.slice(0, -1) : w;
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map(stem);
 const matches = (l, q) => { const tw = words(l.title + ' ' + subName(l.cat)); return words(q).every(w => tw.some(t => t.startsWith(w))); };
+
+/* ---------- Return visits (Journey C) ----------
+   A saved search keeps its filters and the listings the buyer has already seen.
+   Anything that matches now and was not seen counts as new; opening the search shows new ones first, then marks them seen.
+   First visit: three saved searches are seeded as if the buyer saved them last week. */
+const newOf = x => query(x, x.f).filter(l => !x.seen.includes(l.id));
+const ssLabel = x => [x.sub !== 'all' ? subName(x.sub) : x.cat === 'forsale' ? 'For sale' : 'All categories', priceLabel(x.f)].filter(Boolean).join(' · ');
+function seedSearches() {
+  const mk = (q, sub, max, freshH) => { const x = { q, sub, cat: null, f: { ...defaults(), max } }; x.seen = query(x, x.f).filter(l => l.h >= freshH).map(l => l.id); return x; };
+  return [mk('chair', 'all', 500, 5), mk('dining table', 'furniture', 300, 24), mk('road bike', 'bicycles', 1000, 0)];
+}
+let markNew = null; // ids to badge as New while a saved search renders
+if (!S.searches) { S.searches = seedSearches(); store('searches2', S.searches); }
 
 function query(p, f = S.filters) {
   let r = L.filter(l => !S.hidden.has(l.id));
@@ -178,7 +191,7 @@ const saveBtn = l => { const on = S.saved.has(l.id); return `<button class="save
 function card(l) {
   return `<article class="card">
     <a href="#" class="card-link" data-action="open" data-id="${l.id}" aria-label="${esc(l.title)}, ${money(l.price)}, ${esc(l.place)}, ${agoLong(l.h)}${l.photos.length ? '' : ', no photos'}">
-      <div class="card-media">${media(l)}</div>
+      <div class="card-media">${media(l)}${markNew?.has(l.id) ? '<span class="new-tag">New</span>' : ''}</div>
       <div class="card-body"><div class="card-price">${money(l.price)}</div><div class="card-title">${esc(l.title)}</div><div class="card-meta">${esc(l.place)} · ${ago(l.h)}</div></div>
     </a>${saveBtn(l)}</article>`;
 }
@@ -207,6 +220,7 @@ const Screens = {
 };
 
 function renderHome(p, s) {
+  const fresh = S.searches.map((x, k) => ({ x, k, n: newOf(x).length })).filter(e => e.n);
   const pool = L.filter(l => !S.hidden.has(l.id)).sort((a, b) => a.h - b.h), seen = new Set();
   const recent = [...pool.filter(l => !seen.has(l.cat) && seen.add(l.cat)), ...pool].filter((l, i, a) => a.indexOf(l) === i).slice(0, 8);
   s.list = recent.map(l => l.id);
@@ -214,6 +228,8 @@ function renderHome(p, s) {
     <header class="home-head"><h1 class="wordmark" tabindex="-1">craigslist</h1>
       <button class="loc-pill" data-action="location" aria-label="Location, Minneapolis">${icon('pinCircle')}<span>Minneapolis</span>${icon('chevD', 'sm')}</button></header>
     <button class="search-prominent" data-action="openSearch">${icon('search')}<span>Search craigslist</span></button>
+    ${fresh.length ? `<h2 class="section-title">New in your saved searches</h2>
+    <div class="ss-cards" data-keep="ss">${fresh.map(({ x, k, n }) => `<button class="ss-card" data-action="openSaved" data-k="${k}"><span class="ss-q">${icon('search')}${esc(x.q || 'Everything')}</span><span class="new-pill">${n} new</span><span class="ss-meta">${esc(ssLabel(x))}</span></button>`).join('')}</div>` : ''}
     <h2 class="section-title">Browse categories</h2>
     <div class="tiles">${CATS.map(c => `<button class="tile" data-action="category" data-cat="${c.key}">${icon(c.icon)}<span>${c.name}</span></button>`).join('')}</div>
     <div class="section-head"><h2 class="section-title">Recently listed</h2><button class="link" data-action="seeAll">See all</button></div>
@@ -256,7 +272,10 @@ function mountSearch(s) {
 }
 
 function renderResults(p, s) {
-  const items = query(p); s.list = items.map(l => l.id);
+  let items = query(p);
+  const fresh = new Set(p.newIds || []);
+  if (fresh.size) items = [...items.filter(l => fresh.has(l.id)), ...items.filter(l => !fresh.has(l.id))];
+  s.list = items.map(l => l.id);
   const chips = activeChips(S.filters);
   const ph = p.sub !== 'all' ? `Search ${subName(p.sub).toLowerCase()}` : p.cat === 'forsale' ? 'Search for sale' : 'Search craigslist';
   const subs = SUBS.some(([k]) => k === p.sub) ? SUBS : [...SUBS, [p.sub, subName(p.sub)]];
@@ -268,7 +287,11 @@ function renderResults(p, s) {
     body = empty('search', p.q ? `No results for "${esc(p.q)}"` : 'No results',
       chips.length ? 'Nothing matches these filters near Minneapolis. Try removing a filter or searching a wider area.' : 'Nothing matches near Minneapolis. Try a different word or another category.',
       chips.length ? `<button class="btn-secondary" data-action="clearFilters">Clear filters</button><button class="btn-primary small" data-action="filters">Edit filters</button>` : '');
-  } else body = `<div class="${S.view === 'grid' ? 'grid' : 'list'}">${items.map(card).join('')}</div>`;
+  } else {
+    markNew = fresh;
+    body = `${fresh.size ? `<div class="since"><span class="new-pill">${fresh.size} new</span>Since your last visit, shown first</div>` : ''}<div class="${S.view === 'grid' ? 'grid' : 'list'}">${items.map(l => card(l)).join('')}</div>`;
+    markNew = null;
+  }
   return `<header class="nav-row"><button class="glass-btn" data-action="back" aria-label="Back">${icon('chevL')}</button>${ctxBar(p)}</header>
   <div class="scroll" data-keep="results">
     <div class="field"><button class="field-main" data-action="openSearch">${icon('search')}<span class="${p.q ? "" : "hint"}">${esc(p.q || ph)}</span></button>
@@ -366,7 +389,9 @@ function renderSaved(p, s) {
   const items = [...S.saved].map(byId).filter(l => l && !S.hidden.has(l.id)); s.list = items.map(l => l.id);
   const seg = S.savedSeg;
   const listings = items.length ? `<div class="grid">${items.map(card).join('')}</div>` : empty('bookmark', 'No saved listings yet', 'Tap the bookmark on any listing to keep it here. Saved listings stay on this device.');
-  const searches = S.searches.length ? `<div class="group inset">${S.searches.map((x, k) => `<button class="opt-row" data-action="openSaved" data-k="${k}">${icon('search')}<span>${esc(x.q || 'Everything')}<br><span class="card-meta">${esc(x.sub !== 'all' ? subName(x.sub) : x.cat === 'forsale' ? 'For sale' : 'All categories')} · Minneapolis</span></span>${icon('chevR', 'muted')}</button>`).join('')}</div>`
+  const searches = S.searches.length ? `<div class="group inset">${S.searches.map((x, k) => { const n = newOf(x).length; return `<button class="opt-row" data-action="openSaved" data-k="${k}" aria-label="${esc(x.q || 'Everything')}, ${esc(ssLabel(x))}, ${n ? n + ' new' : 'no new matches'}">${icon('search')}<span>${esc(x.q || 'Everything')}<br><span class="card-meta">${esc(ssLabel(x))}</span></span>${n ? `<span class="new-pill">${n} new</span>` : '<span class="card-meta none">No new</span>'}${icon('chevR', 'muted')}</button>`; }).join('')}</div>
+    <p class="foot">New matches are counted since your last visit.</p>
+    <div class="alert-card">${icon('envelope')}<div><h3>Get new matches by email</h3><p>Craigslist emails you when new posts match a saved search. Alerts need an account.</p><button class="link" data-action="alerts">Turn on alerts</button></div></div>`
     : empty('search', 'No saved searches yet', 'Run a search and tap Save search to come back to it.');
   return `<div class="scroll" data-keep="saved"><header class="large-head"><h1 tabindex="-1">Saved</h1></header>
     <div class="seg seg-wide" role="tablist" aria-label="Saved">${[['listings', 'Listings'], ['searches', 'Searches']].map(([k, nm]) => `<button role="tab" aria-selected="${seg === k}" data-action="savedSeg" data-seg="${k}">${nm}</button>`).join('')}</div>
@@ -383,7 +408,7 @@ function renderAccount() {
     <h2>Appearance</h2>
     <div class="seg" role="radiogroup" aria-label="Appearance">${['system', 'light', 'dark'].map(t => `<button type="button" role="radio" aria-checked="${S.theme === t}" data-action="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <h2>About this prototype</h2>
-    <p>Concept prototype of a Craigslist iOS redesign for a Livefront design challenge, built from the final Figma screens. Not affiliated with craigslist. Listings, counts and prices are illustrative; photos and the map are AI-generated (Figma AI). Email, chat, sign-in and flagging are simulated and nothing is sent.</p>
+    <p>Concept prototype of a Craigslist iOS redesign for a Livefront design challenge, built from the final Figma screens. Not affiliated with craigslist. Listings, counts and prices are illustrative; photos and the map are AI-generated (Figma AI). Email, chat, sign-in and flagging are simulated and nothing is sent. Saved searches start with new matches, as if saved last week; reset to see the return visit again.</p>
     <button class="btn-secondary" data-action="resetData">Reset prototype data</button></div>`;
 }
 
@@ -812,11 +837,18 @@ const ACTIONS = {
   view: a => { S.view = a.dataset.v; reflow(() => refresh('results')); },
   saveSearch: a => {
     const p = screenOf(a).params; const i = S.searches.findIndex(x => x.q === p.q && x.sub === p.sub && x.cat === p.cat);
-    if (i >= 0) S.searches.splice(i, 1); else S.searches.unshift({ q: p.q, sub: p.sub, cat: p.cat });
-    store('searches', S.searches); refresh('results', 'saved'); toast(i >= 0 ? 'Search removed' : 'Search saved. Find it in Saved.');
+    if (i >= 0) S.searches.splice(i, 1); else S.searches.unshift({ q: p.q, sub: p.sub, cat: p.cat, f: JSON.parse(JSON.stringify(S.filters)), seen: query(p).map(l => l.id) });
+    store('searches2', S.searches); refresh('results', 'saved'); toast(i >= 0 ? 'Search removed' : 'Search saved. Find it in Saved.');
   },
   savedSeg: a => { S.savedSeg = a.dataset.seg; refresh('saved'); },
-  openSaved: a => { const x = S.searches[+a.dataset.k]; push('results', { ...x }); },
+  openSaved: a => {
+    const x = S.searches[+a.dataset.k], fresh = newOf(x).map(l => l.id);
+    S.filters = JSON.parse(JSON.stringify(x.f));
+    push('results', { q: x.q, sub: x.sub, cat: x.cat, newIds: fresh });
+    x.seen = [...new Set([...x.seen, ...fresh])]; store('searches2', S.searches);
+    refresh('home', 'saved');
+  },
+  alerts: () => toast('Email alerts need an account. Simulated in this prototype.'),
   photo: a => { const tr = $('[data-gallery]', screenOf(a).el); tr.scrollBy({ left: +a.dataset.dir * tr.clientWidth, behavior: RM.matches ? 'auto' : 'smooth' }); },
   viewer: a => { const s = screenOf(a); openViewer(byId(s.params.id), +a.dataset.i); },
   step: a => {

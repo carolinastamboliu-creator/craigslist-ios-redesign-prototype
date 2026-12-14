@@ -24,7 +24,7 @@ Live version: https://carolinastamboliu-creator.github.io/craigslist-ios-redesig
 | Refine | Filters sheet: category, price slider with histogram and min/max fields, distance stops, condition chips, seller type, Has image, Posted today; live "Show N results"; removable filter chips; Sort; grid and list layouts; Save search |
 | (d) Listing details | Swipeable gallery with count and full-screen viewer, previous and next listing, share, save, More menu, details, description, approximate-area map, Open in Maps (Apple or Google, area only) |
 | Contact | Reply > Contact seller sheet: Chat (sign-in sheet, then chat with prefilled message, send, quick replies, dictation mic; the listing card stays pinned under the header while typing), Email (compose sheet to the relay address; the button becomes "Emailed"), Contact info (copy to clipboard) |
-| Return visits | Saved listings and saved searches persist on the device; Messages lists conversations |
+| Return visits (Journey C) | Three saved searches are seeded as if saved last week. Home shows "New in your saved searches" with counts; opening one shows "N new, since your last visit, shown first" with New tags, then marks them seen. Saved > Searches shows counts per search and the email alerts card (simulated). Saved listings and searches persist on the device; Account > Reset prototype data replays the return visit. |
 
 ## Motion
 
