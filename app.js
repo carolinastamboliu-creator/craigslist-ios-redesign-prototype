@@ -230,7 +230,7 @@ function renderHome(p, s) {
       <button class="loc-pill" data-action="location" aria-label="Location, Minneapolis">${icon('pinCircle')}<span>Minneapolis</span>${icon('chevD', 'sm')}</button></header>
     <button class="search-prominent" data-action="openSearch">${icon('search')}<span>Search craigslist</span></button>
     ${fresh.length ? `<h2 class="section-title">New in your saved searches</h2>
-    <div class="ss-cards" data-keep="ss">${fresh.map(({ x, k, n }) => `<button class="ss-card" data-action="openSaved" data-k="${k}"><span class="ss-top">${icon('search')}<span class="new-pill">${n} new</span></span><span class="ss-q">${esc(ssName(x))}</span><span class="ss-meta">${esc(ssLabel(x))}</span></button>`).join('')}</div>` : ''}
+    <div class="ss-cards" data-keep="ss">${fresh.map(({ x, k, n }) => `<button class="ss-card" data-action="openSaved" data-k="${k}"><span class="ss-top"><span class="ss-q">${esc(ssName(x))}</span><span class="new-pill">${n} new</span></span><span class="ss-meta">${esc(ssLabel(x))}</span></button>`).join('')}</div>` : ''}
     <h2 class="section-title">Browse categories</h2>
     <div class="tiles">${CATS.map(c => `<button class="tile" data-action="category" data-cat="${c.key}">${icon(c.icon)}<span>${c.name}</span></button>`).join('')}</div>
     <div class="section-head"><h2 class="section-title">Recently listed</h2><button class="link" data-action="seeAll">See all</button></div>
