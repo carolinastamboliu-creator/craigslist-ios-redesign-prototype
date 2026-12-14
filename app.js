@@ -464,7 +464,7 @@ function reflow(fn) {
   const s = topScreen();
   if (RM.matches || !s || s.type !== 'results') return fn();
   const h = s.el.clientHeight;
-  const cardsOf = () => $$('.card-link', s.el).map(a => a.closest('.card'));
+  const cardsOf = () => $$('.card-link', s.el).map(a => a.closest('.card')).filter(c => c && $('.card-link', c));
   const before = new Map(cardsOf().filter(c => visibleIn(c, h)).map(c => [$('.card-link', c).dataset.id, rel(c)]));
   const chipsBefore = new Set($$('.chip.active', s.el).map(c => c.dataset.k));
   fn();
@@ -961,3 +961,9 @@ if (!matchMedia('(min-width: 760px) and (min-height: 600px)').matches && !load('
   </div>`, { label: 'About this prototype' });
   store('intro', true);
 }
+
+/* Warm the photo cache after the first screen, so cards and gallery slides never show a blank frame. */
+window.addEventListener('load', () => setTimeout(() => {
+  const keep = window.__photos = [];
+  [...new Set(['map', ...L.flatMap(l => l.photos)])].forEach(ph => { const im = new Image(); im.decoding = 'async'; im.src = `img/${ph}.jpg`; keep.push(im); });
+}, 800));
