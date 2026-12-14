@@ -585,7 +585,6 @@ img { display: block; }
 .new-tag { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: var(--t-cap2); font-weight: 700; }
 .since { display: flex; align-items: center; gap: 10px; margin: 0 16px 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-subtle); font-size: var(--t-sub); font-weight: 600; }
 .ss-cards { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 12px) / 2); gap: 12px; overflow-x: auto; padding: 0 16px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
-.ss-cards:has(> :only-child) { grid-auto-columns: 100%; }
 .ss-cards::-webkit-scrollbar { display: none; }
 .ss-card { min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--bg2); text-align: left; transition: transform .3s var(--ease); }
 .ss-card:active { transform: scale(.97); }

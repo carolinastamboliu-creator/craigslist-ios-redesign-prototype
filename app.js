@@ -148,6 +148,7 @@ const matches = (l, q) => { const tw = words(l.title + ' ' + subName(l.cat)); re
    Anything that matches now and was not seen counts as new; opening the search shows new ones first, then marks them seen.
    First visit: three saved searches are seeded as if the buyer saved them last week. */
 const newOf = x => query(x, x.f).filter(l => !x.seen.includes(l.id));
+const ssName = x => { const q = x.q || 'Everything'; return q.charAt(0).toUpperCase() + q.slice(1); };
 const ssLabel = x => [x.sub !== 'all' ? subName(x.sub) : x.cat === 'forsale' ? 'For sale' : 'All categories', priceLabel(x.f)].filter(Boolean).join(' · ');
 function seedSearches() {
   const mk = (q, sub, max, freshH) => { const x = { q, sub, cat: null, f: { ...defaults(), max } }; x.seen = query(x, x.f).filter(l => l.h >= freshH).map(l => l.id); return x; };
@@ -229,7 +230,7 @@ function renderHome(p, s) {
       <button class="loc-pill" data-action="location" aria-label="Location, Minneapolis">${icon('pinCircle')}<span>Minneapolis</span>${icon('chevD', 'sm')}</button></header>
     <button class="search-prominent" data-action="openSearch">${icon('search')}<span>Search craigslist</span></button>
     ${fresh.length ? `<h2 class="section-title">New in your saved searches</h2>
-    <div class="ss-cards" data-keep="ss">${fresh.map(({ x, k, n }) => `<button class="ss-card" data-action="openSaved" data-k="${k}"><span class="ss-q">${icon('search')}${esc(x.q || 'Everything')}</span><span class="new-pill">${n} new</span><span class="ss-meta">${esc(ssLabel(x))}</span></button>`).join('')}</div>` : ''}
+    <div class="ss-cards" data-keep="ss">${fresh.map(({ x, k, n }) => `<button class="ss-card" data-action="openSaved" data-k="${k}"><span class="ss-q">${icon('search')}${esc(ssName(x))}</span><span class="new-pill">${n} new</span><span class="ss-meta">${esc(ssLabel(x))}</span></button>`).join('')}</div>` : ''}
     <h2 class="section-title">Browse categories</h2>
     <div class="tiles">${CATS.map(c => `<button class="tile" data-action="category" data-cat="${c.key}">${icon(c.icon)}<span>${c.name}</span></button>`).join('')}</div>
     <div class="section-head"><h2 class="section-title">Recently listed</h2><button class="link" data-action="seeAll">See all</button></div>
@@ -389,7 +390,7 @@ function renderSaved(p, s) {
   const items = [...S.saved].map(byId).filter(l => l && !S.hidden.has(l.id)); s.list = items.map(l => l.id);
   const seg = S.savedSeg;
   const listings = items.length ? `<div class="grid">${items.map(card).join('')}</div>` : empty('bookmark', 'No saved listings yet', 'Tap the bookmark on any listing to keep it here. Saved listings stay on this device.');
-  const searches = S.searches.length ? `<div class="group inset">${S.searches.map((x, k) => { const n = newOf(x).length; return `<button class="opt-row" data-action="openSaved" data-k="${k}" aria-label="${esc(x.q || 'Everything')}, ${esc(ssLabel(x))}, ${n ? n + ' new' : 'no new matches'}">${icon('search')}<span>${esc(x.q || 'Everything')}<br><span class="card-meta">${esc(ssLabel(x))}</span></span>${n ? `<span class="new-pill">${n} new</span>` : '<span class="card-meta none">No new</span>'}${icon('chevR', 'muted')}</button>`; }).join('')}</div>
+  const searches = S.searches.length ? `<div class="group inset">${S.searches.map((x, k) => { const n = newOf(x).length; return `<button class="opt-row" data-action="openSaved" data-k="${k}" aria-label="${esc(ssName(x))}, ${esc(ssLabel(x))}, ${n ? n + ' new' : 'no new matches'}">${icon('search')}<span>${esc(ssName(x))}<br><span class="card-meta">${esc(ssLabel(x))}</span></span>${n ? `<span class="new-pill">${n} new</span>` : '<span class="card-meta none">No new</span>'}${icon('chevR', 'muted')}</button>`; }).join('')}</div>
     <p class="foot">New matches are counted since your last visit.</p>
     <div class="alert-card">${icon('envelope')}<div><h3>Get new matches by email</h3><p>Craigslist emails you when new posts match a saved search. Alerts need an account.</p><button class="link" data-action="alerts">Turn on alerts</button></div></div>`
     : empty('search', 'No saved searches yet', 'Run a search and tap Save search to come back to it.');
