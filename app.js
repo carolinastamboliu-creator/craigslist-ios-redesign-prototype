@@ -134,7 +134,7 @@ const load = (k, d) => { try { const v = localStorage.getItem('cl.' + k); return
 const store = (k, v) => { try { localStorage.setItem('cl.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
 const defaults = () => ({ min: 0, max: 1000, distance: 25, cond: [], seller: 'All', hasImage: false, today: false });
 const S = {
-  filters: defaults(), sort: 'newest', view: 'grid', savedSeg: 'listings',
+  filters: defaults(), sort: 'newest', view: 'grid', savedSeg: 'searches',
   saved: new Set(load('saved', [])), searches: load('searches2', null), recent: load('recent', ['mid-century chair', 'road bike', 'dining table']),
   emailed: new Set(), chats: {}, signedIn: false, hidden: new Set(), theme: load('theme', 'system'),
 };
@@ -400,7 +400,7 @@ function renderSaved(p, s) {
     <div class="alert-card">${icon('envelope')}<div><h3>Get new matches by email</h3><p>Craigslist emails you when new posts match a saved search. Alerts need an account.</p><button class="link" data-action="alerts">Turn on alerts</button></div></div>`
     : empty('search', 'No saved searches yet', 'Run a search and tap Save search to come back to it.');
   return `<div class="scroll" data-keep="saved"><header class="large-head"><h1 tabindex="-1">Saved</h1></header>
-    <div class="seg seg-wide" role="tablist" aria-label="Saved">${[['listings', 'Listings'], ['searches', 'Searches']].map(([k, nm]) => `<button role="tab" aria-selected="${seg === k}" data-action="savedSeg" data-seg="${k}">${nm}</button>`).join('')}</div>
+    <div class="seg seg-wide" role="tablist" aria-label="Saved">${[['searches', 'Searches'], ['listings', 'Listings']].map(([k, nm]) => `<button role="tab" aria-selected="${seg === k}" data-action="savedSeg" data-seg="${k}">${nm}</button>`).join('')}</div>
     ${seg === 'listings' ? listings : searches}</div>`;
 }
 function renderMessages() {
