@@ -302,9 +302,9 @@ function renderResults(p, s) {
   <div class="scroll" data-keep="results">
     <div class="field"><button class="field-main" data-action="openSearch">${icon('search')}<span class="${p.q ? "" : "hint"}">${esc(p.q || ph)}</span></button>
       ${p.q ? `<button class="clear-btn" data-action="clearQuery" aria-label="Clear search">${icon('xFill')}</button>` : ''}</div>
-    ${p.cat === 'forsale' ? `<div class="subtabs" role="tablist" aria-label="Subcategories" data-keep="subtabs">${subs.map(([k, nm]) => `<button role="tab" aria-selected="${p.sub === k}" data-action="sub" data-sub="${k}">${esc(nm)}</button>`).join('')}</div>` : ''}
+    ${p.cat === 'forsale' ? `<div class="subrow"><div class="subtabs" role="tablist" aria-label="Subcategories" data-keep="subtabs">${subs.map(([k, nm]) => `<button role="tab" aria-selected="${p.sub === k}" data-action="sub" data-sub="${k}">${esc(nm)}</button>`).join('')}</div><span class="chip-sep" aria-hidden="true"></span><button class="sub-all" data-action="subSheet" aria-label="All subcategories">${icon('list')}</button></div>` : ''}
     <div class="chips" data-keep="chips">
-      <button class="chip${chips.length ? ' on' : ''}" data-action="filters" aria-label="Filters${chips.length ? ', ' + chips.length + ' applied' : ''}">${icon('sliders')}<span>Filters</span>${chips.length ? `<span class="badge">${chips.length}</span>` : ''}</button>
+      <button class="chip chip-filters${chips.length ? ' on' : ''}" data-action="filters" aria-label="Filters${chips.length ? ', ' + chips.length + ' applied' : ''}">${icon('sliders')}<span>Filters</span>${chips.length ? `<span class="badge">${chips.length}</span>` : ''}</button>
       <span class="chip-sep" aria-hidden="true"></span>
       ${chips.map(c => `<button class="chip active" data-action="rmChip" data-k="${c.k}" aria-label="Remove filter: ${esc(c.label)}">${esc(c.label)}${icon('xmark', 'sm')}</button>`).join('')}
       ${p.cat !== 'forsale' ? `<button class="chip" data-action="subSheet">${p.sub === 'all' ? 'Category' : esc(subName(p.sub))}${icon('chevD', 'sm')}</button>` : ''}
@@ -645,7 +645,7 @@ function openFilters(s, focus) {
       <div class="ticks" aria-hidden="true">${'<i></i>'.repeat(5)}</div><p class="f-note">From Minneapolis, MN</p></section>
     <section class="f-sec" id="f-cond"><div class="f-head col"><h3>Condition</h3><span class="f-note">Select all that apply</span></div>
       <div class="cond">${CONDS.map(c => `<button type="button" class="cchip" data-cond="${c}" aria-pressed="false">${c}</button>`).join('')}</div></section>
-    <section class="f-sec"><h3>Seller type</h3><div class="seg" role="radiogroup" aria-label="Seller type">${['All', 'Owner', 'Dealer'].map(v => `<button type="button" role="radio" data-seller="${v}">${v}</button>`).join('')}</div></section>
+    <section class="f-sec"><h3>Seller type</h3><div class="seg seg-accent" role="radiogroup" aria-label="Seller type">${['All', 'Owner', 'Dealer'].map(v => `<button type="button" role="radio" data-seller="${v}">${v}</button>`).join('')}</div></section>
     <section class="f-sec"><h3>Show only</h3><div class="group">
       <label class="toggle-row"><span>Has image</span><input type="checkbox" role="switch" class="switch" data-in="hasImage"></label>
       <label class="toggle-row"><span>Posted today</span><input type="checkbox" role="switch" class="switch" data-in="today"></label></div></section>

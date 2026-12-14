@@ -240,22 +240,27 @@ img { display: block; }
 .link:active, .text-btn:active, .s-row:active, .opt-row:active { opacity: .55; }
 
 /* Subcategory tabs */
-.subtabs { display: flex; gap: 22px; padding: 6px 16px 0; overflow-x: auto; flex: none; scrollbar-width: none; }
-.subtabs button { flex: none; padding: 10px 0 8px; font-size: var(--t-sub); color: var(--text2); border-bottom: 2px solid transparent; }
-.subtabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-color: var(--text); }
+.subrow { display: flex; align-items: center; padding: 6px 16px 0 0; }
+.subtabs { display: flex; gap: 22px; padding: 0 0 0 16px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.subtabs button { flex: none; padding: 10px 0 7px; min-height: 44px; font-size: var(--t-sub); color: var(--text2); border-bottom: 3px solid transparent; }
+.subtabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-color: var(--accent); }
+.subrow .chip-sep { margin: 0 6px 0 8px; background: var(--border); opacity: 1; }
+.sub-all { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); flex: none; }
 
 /* Filter chips */
 .chips { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; overflow-x: auto; scrollbar-width: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px;
-  background: var(--accent-subtle); color: var(--text); font-size: .824rem; font-weight: 500; white-space: nowrap; transition: transform .15s;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text); font-size: var(--t-sub); font-weight: 400; white-space: nowrap; transition: transform .15s;
 }
 .chip .i { width: 18px; height: 18px; }
-.chip .i.sm { width: 12px; height: 12px; color: var(--accent); }
-.chip.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.chip .i.sm { width: 12px; height: 12px; color: var(--text2); }
+.chip.chip-filters { background: var(--accent-subtle); color: var(--accent); font-weight: 600; box-shadow: none; }
+.chip.on { background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: none; }
 .chip .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--on-accent); color: var(--accent); font-size: var(--t-cap1); font-weight: 700; display: grid; place-items: center; }
-.chip.active { background: var(--accent-subtle); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 600; }
-.chip-sep { width: 1px; height: 24px; background: var(--border-strong); flex: none; opacity: .7; }
+.chip.active { background: var(--accent-selected); box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
+.chip.active .i.sm { color: var(--accent); stroke-width: 2.6; }
+.chip-sep { width: 1px; height: 24px; background: var(--border); flex: none; }
 
 /* Results meta */
 .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 16px 8px; }
@@ -461,9 +466,13 @@ img { display: block; }
 .cond { display: flex; flex-wrap: wrap; gap: 8px; }
 .cchip { min-height: 36px; padding: 0 14px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--border-strong); font-size: var(--t-sub); transition: transform .15s; }
 .cchip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: none; }
-.seg { display: flex; padding: 2px; min-height: 36px; border-radius: 10px; background: var(--accent-subtle); }
-.seg button { flex: 1; border-radius: 8px; color: var(--accent); font-size: var(--t-sub); font-weight: 500; text-align: center; min-height: 32px; }
-.seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 30%, transparent); }
+/* Segmented control: native iOS look (Figma "Saved Segments"): gray capsule track, white selected thumb */
+.seg { display: flex; padding: 2px; min-height: 50px; border-radius: 999px; background: light-dark(rgba(118,118,128,.12), rgba(118,118,128,.24)); }
+.seg button { flex: 1; border-radius: 999px; color: var(--text); font-size: var(--t-foot); font-weight: 500; letter-spacing: -.08px; text-align: center; min-height: 46px; padding: 0 6px; transition: background-color .2s, box-shadow .2s; }
+.seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: light-dark(#FFFFFF, rgba(255,255,255,.27)); font-weight: 600; box-shadow: 0 2px 20px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.06); }
+/* Accent variant, as in Figma Filters > Seller type */
+.seg.seg-accent button { color: var(--accent); }
+.seg.seg-accent button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 .seg-wide { margin: 4px 16px 12px; }
 .toggle-row { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; font-size: 1rem; cursor: pointer; }
 .switch { -webkit-appearance: none; appearance: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--track); transition: background-color .25s; cursor: pointer; flex: none; }
