@@ -173,6 +173,7 @@ img { display: block; }
 .glass-group button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
 .glass-group button .i { width: 22px; height: 22px; stroke-width: 2; }
 .glass-group button[aria-pressed="true"] { color: var(--accent); }
+.glass-group button[aria-pressed="true"] .i { fill: currentColor; }
 
 /* Context bar: Location | Category */
 .ctx { flex: 1; display: flex; align-items: center; min-height: 44px; border-radius: 12px; background: var(--accent-subtle); }
