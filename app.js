@@ -210,7 +210,7 @@ function ctxBar(p) {
 /* ---------- Screens ---------- */
 const Screens = {
   home: { render: renderHome },
-  search: { render: renderSearch, mount: mountSearch, noRedraw: true },
+  search: { render: renderSearch, mount: mountSearch, noRedraw: true, hideTabs: true },
   results: { render: renderResults },
   listing: { render: renderListing, mount: mountListing, hideTabs: true },
   chat: { render: renderChat, mount: mountChat, hideTabs: true, noRedraw: true },
